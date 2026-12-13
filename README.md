@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
-# TwinLeak-Audit pilot prototype (v0.0.2)
+# TwinLeak-Audit pilot prototype (v0.0.3)
 
 A small, runnable prototype of the method proposed in "TwinLeak-Audit: Statistical Bounds and Adversarial Auditing for Cumulative Privacy Leakage in Personal Health Twins".
 It runs on synthetic data only, needs only Python and NumPy, and rebuilds every number below with one command.
@@ -15,9 +15,10 @@ It runs on synthetic data only, needs only Python and NumPy, and rebuilds every 
 
     pip install -r requirements.txt
     python run_demo.py
+    python methods_demo.py
     python -m unittest discover -s tests -v
 
-The demo takes about one second. The larger run (T = 1000, 5000 test trajectories) is
+The main demo takes about six seconds and the methods demo about three. The larger run (T = 1000, 5000 test trajectories) is
 
     python run_demo.py --full
 
@@ -71,6 +72,37 @@ How to read it:
 - Small calibration sets keep the average coverage but make single runs more variable (0.878 in the worst case with 50 trajectories), which is why the proposal calibrates on hundreds of trajectories.
 - The extra features do not let the adversary beat the bound, as expected: in this toy the two original features are already sufficient.
 - **The guarantee fails when calibration does not resemble the world.** In the negative control the bound covers only 37% of attacks and the median gap is negative. This is the limitation stated in the proposal: the bound holds relative to the synthetic population used for calibration, so the funded work includes tests of how sensitive it is to model and prior misspecification.
+
+## Methods experiments: censoring and tails
+
+A second command, python methods_demo.py, takes about 3 seconds and tests two ideas that matter for real health records. Synthetic data only; the numbers are in results/methods.json.
+
+**Censored recurrent events.** The twin generates hospital admissions as a Poisson process with a risk-group rate (4 groups, 0.5 to 1.5 admissions per year). The recipient sees each person's history only up to an individual follow-up time, so the last gap is censored. Three ledgers are compared, each with its own conformal bound (delta = 0.05, 1500 calibration and 3000 test trajectories):
+
+| mean follow-up (years) | ledger | median gap to best attack (bits) | coverage |
+|---|---|---|---|
+| 1 | censoring-aware | 0.05 | 0.942 |
+| 1 | censored gap counted as an event | 0.93 | 0.950 |
+| 1 | censored gap dropped | 0.75 | 0.951 |
+| 3 | censoring-aware | 0.08 | 0.948 |
+| 3 | censored gap counted as an event | 0.93 | 0.952 |
+| 3 | censored gap dropped | 1.39 | 0.953 |
+| 10 | censoring-aware | 0.17 | 0.956 |
+| 10 | censored gap counted as an event | 0.72 | 0.961 |
+| 10 | censored gap dropped | 1.19 | 0.954 |
+
+All three bounds are valid. Handling the censoring correctly makes the bound 5 to 10 times tighter, and the extra looseness of the naive ledgers is the signal that their model is wrong.
+
+**Extreme-value extrapolation of the margin.** With 1000 calibration trajectories, the conformal margin at delta = 0.001 is the largest score, and at delta = 0.0002 no finite bound exists. A generalised Pareto fit (probability-weighted moments, top 10% of scores) extrapolates instead. Averages over 20 repeats, each checked on 20000 fresh trajectories:
+
+| delta | method | mean coverage | worst repeat | mean margin (bits) |
+|---|---|---|---|---|
+| 0.001 | conformal (largest score) | 0.9989 | 0.9953 | 0.61 |
+| 0.001 | generalised Pareto | 0.9986 | 0.9957 | 0.56 |
+| 0.0002 | conformal | no finite bound | | |
+| 0.0002 | generalised Pareto | 0.9994 | 0.9975 | 0.71 |
+
+The extrapolation is slightly anti-conservative: at delta = 0.0002 the target coverage is 0.9998 and the fit reaches 0.9994, so it fails about three times as often as intended. It has no finite-sample guarantee, unlike the conformal bound. We therefore use it as a tail diagnostic that flags when the conformal margin is too small to trust, not as a replacement for the bound.
 
 ## What this is not
 
