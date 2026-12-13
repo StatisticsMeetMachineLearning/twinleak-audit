@@ -5,6 +5,7 @@ title: "TwinLeak-Audit prototype: statistical leakage ledger with a conformal bo
 type: software
 license: Apache-2.0
 version: "0.0.1"
+doi: "10.5281/zenodo.25167881"
 authors:
   - family-names: Liu
     given-names: Peng
