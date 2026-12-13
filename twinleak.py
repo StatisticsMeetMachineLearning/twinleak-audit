@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 Peng Liu
-"""TwinLeak-Audit pilot prototype (v0.0.2): a toy statistical twin, a per-recipient leakage
+"""TwinLeak-Audit pilot prototype (v0.0.3): a toy statistical twin, a per-recipient leakage
 ledger and a conformal upper bound calibrated against a data-driven adversary.
 
 Everything here is deliberately small and synthetic. The protected attribute S is one
