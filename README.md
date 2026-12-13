@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
-# TwinLeak-Audit prototype (v0.1)
+# TwinLeak-Audit pilot prototype (v0.0.1)
 
 A small, runnable prototype of the method proposed in "TwinLeak-Audit: Statistical Bounds and Adversarial Auditing for Cumulative Privacy Leakage in Personal Health Twins".
 It runs on synthetic data only, needs only Python and NumPy, and rebuilds every number below with one command.
