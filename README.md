@@ -39,15 +39,38 @@ delta = 0.05, 2000 training, 1000 calibration and 2000 test trajectories per sce
 | ledger understates noise (x0.5) | 50 | 0.961 | 1.44 | 1.22 | 7.86 | 6.62 |
 | ledger understates noise (x0.5) | 200 | 0.951 | 2.57 | 2.07 | 9.31 | 6.96 |
 
-Alarm (bound > 1.0 bit after 10 releases): normal twin 0.230, leaky twin 0.801
+Alarm (bound > 1.0 bit after 10 releases), normal twin: alarm rate 0.230; truly over budget 0.177; sensitivity 1.000
+Alarm (bound > 1.0 bit after 10 releases), leaky twin: alarm rate 0.801; truly over budget 0.734; sensitivity 1.000
+Coverage over 20 seeds, t=10: min 0.935, mean 0.950, max 0.959
+Coverage over 20 seeds, t=50: min 0.928, mean 0.951, max 0.971
+Coverage over 20 seeds, t=200: min 0.935, mean 0.947, max 0.967
 Ledger update: 7.2 microseconds per release
 
 How to read it:
 
-- **Validity (criterion i).** Coverage is about 0.95 in every scenario, including the two where the ledger's model is wrong. With 2000 test trajectories, values within about 0.01 of 0.95 are sampling noise.
+- **Validity (criterion i).** Coverage is about 0.95 in every scenario, including the two where the ledger's model is wrong. With 2000 test trajectories, values within about 0.01 of 0.95 are sampling noise. Repeating the well-specified audit over 20 independent seeds gives mean coverage 0.950, 0.951 and 0.947 at 10, 50 and 200 releases, with single runs between 0.928 and 0.971.
 - **Tightness (criterion ii).** With a correct ledger the median gap between bound and best attack is below 0.25 bits. If the ledger ignores the free-text channel, the bound stays valid but is looser (gap 0.5 to 0.8 bits). If the ledger understates the numeric noise, the bound stays valid but is very loose (gap above 5 bits): the large conformal margin is itself the signal that the model is misspecified.
-- **Alarm (criterion iii).** With a 1-bit budget checked after 10 releases, the alarm fires in about 80% of deliberately leaky trajectories and 23% of normal ones. The target of the proposal is 90% on leaky trajectories, so this toy does **not** meet that criterion yet. We report it as it is: designing the alarm rule (budget, release count, false-alarm control) is part of the funded work. The first version of this demo checked after 50 releases and gave a false-alarm rate of 72%, because by then even the normal twin has leaked more than 1 bit; we moved the check to 10 releases before fixing the numbers reported here.
+- **Alarm (criterion iii).** With a 1-bit budget checked after 10 releases, the alarm fires in about 80% of deliberately leaky trajectories and 23% of normal ones. The target of the proposal is 90% on leaky trajectories, so this toy does **not** meet that criterion yet. Sensitivity is a separate quantity that we added **after** seeing these results, so it is not a pre-specified criterion: among trajectories whose best attack really exceeds the budget (73% of leaky and 18% of normal ones), the alarm fired in 100%. The remaining gap to 90% therefore comes from leaky trajectories that are still under the 1-bit budget at release 10, which a valid bound should not flag. We report it as it is: designing the alarm rule (budget, release count, false-alarm control) is part of the funded work. The first version of this demo checked after 50 releases and gave a false-alarm rate of 72%, because by then even the normal twin has leaked more than 1 bit; we moved the check to 10 releases before fixing the numbers reported here.
 - **Speed (criterion iv).** A ledger update takes about 7 microseconds per release on one CPU core, far below the 2 seconds per release target.
+
+## Extra experiments
+
+These were written into run_demo.py before they were run, and every result is reported. All use the correct ledger unless stated, 50 releases and delta = 0.05 unless stated.
+
+| experiment | result |
+|---|---|
+| nominal level 0.80 / 0.90 / 0.95 / 0.99 (2000 test trajectories) | coverage 0.785 / 0.912 / 0.955 / 0.984 |
+| calibration set of 50 / 100 / 300 / 1000 trajectories (20 seeds each) | mean coverage 0.967 / 0.957 / 0.949 / 0.950; worst single run 0.878 / 0.914 / 0.919 / 0.931; mean margin 0.38 / 0.33 / 0.28 / 0.29 bits |
+| richer adversary with six features instead of two | coverage 0.948, median gap 0.33 bits |
+| skewed population (30% to 3% across categories) while the recipient assumes a uniform prior | coverage 0.958, median gap 0.75 bits |
+| **negative control:** the adversary faces a leakier world than the one used for calibration | coverage **0.373**, median gap -0.95 bits |
+
+How to read it:
+
+- Coverage follows the nominal level at every delta. The 0.785 against a nominal 0.80 is 1.7 standard errors below it at this test size; we did not repeat the run to improve it.
+- Small calibration sets keep the average coverage but make single runs more variable (0.878 in the worst case with 50 trajectories), which is why the proposal calibrates on hundreds of trajectories.
+- The extra features do not let the adversary beat the bound, as expected: in this toy the two original features are already sufficient.
+- **The guarantee fails when calibration does not resemble the world.** In the negative control the bound covers only 37% of attacks and the median gap is negative. This is the limitation stated in the proposal: the bound holds relative to the synthetic population used for calibration, so the funded work includes tests of how sensitive it is to model and prior misspecification.
 
 ## What this is not
 
@@ -59,3 +82,5 @@ How to read it:
 ## Licence and citation
 
 Code: Apache-2.0 (see LICENSE). Text: CC BY 4.0. See CITATION.cff.
+
+Archived release v0.0.1: DOI [10.5281/zenodo.25167881](https://doi.org/10.5281/zenodo.25167881).
