@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
-# TwinLeak-Audit pilot prototype (v0.0.1)
+# TwinLeak-Audit pilot prototype (v0.0.2)
 
 A small, runnable prototype of the method proposed in "TwinLeak-Audit: Statistical Bounds and Adversarial Auditing for Cumulative Privacy Leakage in Personal Health Twins".
 It runs on synthetic data only, needs only Python and NumPy, and rebuilds every number below with one command.
@@ -83,4 +83,4 @@ How to read it:
 
 Code: Apache-2.0 (see LICENSE). Text: CC BY 4.0. See CITATION.cff.
 
-Archived release v0.0.1: DOI [10.5281/zenodo.25167881](https://doi.org/10.5281/zenodo.25167881).
+Archived releases: [10.5281/zenodo.25167880](https://doi.org/10.5281/zenodo.25167880) (all versions, always the latest). v0.0.1 is 10.5281/zenodo.25167881 and holds the main results table only; v0.0.2 adds the alarm sensitivity, the 20-seed check and the extra experiments.
