@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: CC0-1.0
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "TwinLeak-Audit prototype: statistical leakage ledger with a conformal bound"
+type: software
+license: Apache-2.0
+version: "0.1.0"
+authors:
+  - family-names: Liu
+    given-names: Peng
+repository-code: "https://github.com/StatisticsMeetMachineLearning/twinleak-audit"
