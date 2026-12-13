@@ -4,7 +4,7 @@ message: "If you use this software, please cite it as below."
 title: "TwinLeak-Audit prototype: statistical leakage ledger with a conformal bound"
 type: software
 license: Apache-2.0
-version: "0.1.0"
+version: "0.0.1"
 authors:
   - family-names: Liu
     given-names: Peng
