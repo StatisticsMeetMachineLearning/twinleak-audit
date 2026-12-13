@@ -65,7 +65,7 @@ class TestDemo(unittest.TestCase):
 
     def test_alarm_separates_leaky_from_normal(self):
         a = self.res["alarm"]
-        self.assertGreater(a["alarm_rate_leaky"], a["alarm_rate_normal"] + 0.3)
+        self.assertGreater(a["leaky"]["alarm_rate"], a["normal"]["alarm_rate"] + 0.3)
 
     def test_ledger_is_fast(self):
         self.assertLess(self.res["seconds_per_release"], 2.0)
