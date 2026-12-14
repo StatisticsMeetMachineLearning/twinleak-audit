@@ -142,4 +142,4 @@ What the runs show:
 
 Code: Apache-2.0 (see LICENSE). Text: CC BY 4.0. See CITATION.cff.
 
-Archived releases: [10.5281/zenodo.25167880](https://doi.org/10.5281/zenodo.25167880) (all versions, always the latest). v0.0.1 is 10.5281/zenodo.25167881 and holds the main results table only; v0.0.2 adds the alarm sensitivity, the 20-seed check and the extra experiments.
+Archived releases: [10.5281/zenodo.25167880](https://doi.org/10.5281/zenodo.25167880) (all versions, always the latest). v0.0.1 is 10.5281/zenodo.25167881 and holds the main results table only; v0.0.2 adds the alarm sensitivity, the 20-seed check and the extra experiments. v0.0.3 adds the censoring and tail experiments (10.5281/zenodo.25169100). v0.0.4 adds the language-model attackers, the related-work table and coverage_check.py (10.5281/zenodo.25185659).
