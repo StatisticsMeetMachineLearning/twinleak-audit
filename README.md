@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
-# TwinLeak-Audit pilot prototype (v0.0.3)
+# TwinLeak-Audit pilot prototype (v0.0.4)
 
 A small, runnable prototype of the method proposed in "TwinLeak-Audit: Statistical Bounds and Adversarial Auditing for Cumulative Privacy Leakage in Personal Health Twins".
 It runs on synthetic data only, needs only Python and NumPy, and rebuilds every number below with one command.
@@ -104,10 +104,36 @@ All three bounds are valid. Handling the censoring correctly makes the bound 5 t
 
 The extrapolation is slightly anti-conservative: at delta = 0.0002 the target coverage is 0.9998 and the fit reaches 0.9994, so it fails about three times as often as intended. It has no finite-sample guarantee, unlike the conformal bound. We therefore use it as a tail diagnostic that flags when the conformal margin is too small to trust, not as a replacement for the bound.
 
+## Related work and what is new
+
+This is a pilot, so the table says what is close, based on the published abstracts, and what we add. We have not claimed novelty over any single ingredient.
+
+| line of work | what it does | how this project differs |
+|---|---|---|
+| Privacy odometers and filters (Rogers, Roth, Ullman and Vadhan, 2016) | track the realised differential-privacy loss over adaptively composed analyses | they bound a mechanism's privacy parameter; we estimate what one recipient has learned about one person from the actual releases |
+| Pointwise maximal leakage (Saeidian et al., 2023) | a leakage measure robust to arbitrary side information, viewed as a random variable, with composition results | it is a worst-case measure; we estimate a recipient-specific leakage and check the estimate against attackers |
+| Conformal privacy auditing (Huang et al., 2026) | conformal sets that certify the re-identification risk of one released document against an LLM attacker | it audits single documents; we keep a cumulative per-recipient ledger over many releases from an explicit statistical model of the person |
+| Black-box differential-privacy auditing with conformal inference (Shi and Ma, 2025) | finite-sample error control when auditing a mechanism's DP claim | it audits a mechanism's guarantee; we bound the leakage about a personal attribute |
+| LLM attribute inference (Staab et al., 2024) | shows that language models infer personal attributes from text | it shows the threat; we use the attacker as a test of our bound |
+
+What this project adds, to our knowledge: a ledger on the owner's device that is derived from an explicit statistical model of one person (censoring and truncation included), a conformal calibration of the gap between that ledger and trained or language-model attackers, so the bound has finite-sample coverage, and a test of the bound on free text and numbers together. We also treat the audit as a tail decision: the bound is a high quantile, extremal-quantile methods (the generalised Pareto check above) examine it beyond the calibration data, and the plan adds quantile-based attribution of the tail to individual releases. The attribution part is not built yet. Whether this combination is useful on real health twins is exactly what the funded work would test.
+
+## Language-model attackers (real runs, GitHub Actions)
+
+llm_demo.py attacks synthetic free-text notes with open-weight Qwen2.5 models used zero-shot (CPU, run by the llm-attacker workflow, run 49247568792, commit 4fe0210). It compares a correct ledger, a tempered ledger (x0.5) and a ledger blind to free text, against the zero-shot language-model attacker ("llm") and a trained non-language-model attacker ("trained"). delta = 0.05, 150 calibration and 300 test trajectories per cell. Full tables are on the run page.
+
+What the runs show:
+
+- Coverage of the conformal bound was 0.947 to 0.967 for the language-model attackers in all 12 cells (both models, both horizons), including when the ledger ignored free text. With 300 test trajectories the standard error is about 0.013.
+- The zero-shot language models are weak attackers. Median attack leakage was negative (worse than the prior) in three of four model-horizon pairs: 0.5B -0.42 bits at t=2 and -0.81 at t=5, 1.5B -1.96 at t=2. Only 1.5B at t=5 was positive (0.87 bits), and its attack exceeded the exact ledger in about half of the trajectories. The bound was therefore valid but loose: the median gap was 1.1 to 4.0 bits, so the 1-bit tightness criterion was NOT met for language-model attackers.
+- The tightness criterion was met only by the trained attacker with a correct ledger (median gap 0.17 and 0.29 bits). With a blind ledger the gap was 1.1 to 1.25 bits.
+- The trained attacker with the correct ledger covered 0.917 at t=2 (below the nominal 0.95 by about 2.6 standard errors) and 0.977 at t=5. We report this under-coverage rather than hide it; it is one cell of 12 and has not been investigated further.
+- These are toy synthetic notes and small models. They show that the pipeline runs end to end with real language models and that the bound did not break; they do not show that stronger attackers cannot exceed it.
+
 ## What this is not
 
 - It is a toy. The twin is a Gaussian-plus-Bernoulli model with one categorical attribute, not the latent-state recurrent-event model of the proposal.
-- The adversary is a logistic regression, not an open-weight language model. The proposal's claim-extraction step for free text is replaced here by a ready-made disclosure flag.
+- The default adversary is a logistic regression. The language-model attackers above are small, zero-shot and run on toy notes. The proposal's claim-extraction step for free text is replaced here by a ready-made disclosure flag.
 - The guarantee is relative to the synthetic population used for calibration. It says nothing about real patient data, which is never used here.
 - Pointwise leakage about a categorical attribute saturates at log2(K) bits. The funded work extends the ledger to richer attributes and to Renyi and g-leakage measures.
 
