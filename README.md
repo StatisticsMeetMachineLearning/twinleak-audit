@@ -165,6 +165,37 @@ What the runs show:
 - The trained attacker with the correct ledger covered 0.917 at t=2 (below the nominal 0.95 by about 2.6 standard errors) and 0.977 at t=5. We report it rather than hide it. coverage_check.py repeats that cell over 200 seeds with 150 calibration trajectories: mean coverage 0.954 (sd 0.021) at t=2 and 0.952 (sd 0.022) at t=5, with 3.5% to 8.5% of runs at or below 0.917. So 0.917 is consistent with calibration-set noise, which is why the proposal calibrates on hundreds of trajectories.
 - These are toy synthetic notes and small models. They show that the pipeline runs end to end with real language models and that the bound did not break; they do not show that stronger attackers cannot exceed it.
 
+## Methodological checks (extra_methods.py)
+
+Three checks designed after the main pilot, in response to its weak points. Synthetic data, 50 releases, delta = 0.05, 20 independent seeds, 2000 training, 1000 calibration and 2000 test trajectories per seed; all results are reported. The script takes about 4 seconds.
+
+**1. Conditional coverage.** The conformal guarantee is marginal over the synthetic population, so we checked coverage inside groups (well-specified ledger).
+
+- Marginal coverage 0.951. By the true protected value, coverage ranged from 0.934 to 0.960.
+- By tercile of the ledger value, which the owner can observe, the plain bound covered 0.884 (low), 0.977 (middle) and 0.990 (high). It under-covers where the ledger is low and over-covers where it is high.
+- A Mondrian bound with one margin per ledger tercile covered 0.955, 0.952 and 0.954. This is a real finding: the marginal guarantee hid a group-level failure, and the Mondrian bound removes it in this toy.
+
+**2. Calibrating against one attacker or several.** The ledger is blind to the free text. The bound is calibrated either against a numeric-only attacker or against the maximum of three attackers (numeric only, numeric plus text, exact Bayes).
+
+| tested against | coverage, calibrated on numeric-only attacker | coverage, calibrated on maximum of three |
+|---|---|---|
+| numeric only | 0.951 | 1.000 |
+| numeric + text | 0.666 | 0.954 |
+| exact Bayes | 0.685 | 0.958 |
+| strongest of the three | 0.607 | 0.948 |
+
+A bound calibrated on a weak attacker fails against stronger ones (coverage 0.61 to 0.69). Calibrating on the maximum restores coverage (0.948 to 1.000) at the price of a wider margin (0.87 bits instead of 0.19). The guarantee holds for the attackers in the set, not for attackers outside it.
+
+**3. Repair under shift.** The adversary faces a leakier world than the calibration world (the negative control above). We calibrate on a mixture of worlds.
+
+| calibration worlds | coverage | mean margin (bits) |
+|---|---|---|
+| one world (calibration = nominal twin) | 0.399 | 1.59 |
+| mixture that does not contain the true world | 0.505 | 2.38 |
+| mixture that contains the true world | 0.866 | 5.90 |
+
+A mixture helps only if it contains the true world, and even then coverage is 0.866, below 0.95, at a margin four times larger. We did not find a calibration that is both robust and tight. Shift is the main open problem of the method, and the funded work includes it.
+
 ## What this is not
 
 - It is a toy. The twin is a Gaussian-plus-Bernoulli model with one categorical attribute, not the latent-state recurrent-event model of the proposal.
