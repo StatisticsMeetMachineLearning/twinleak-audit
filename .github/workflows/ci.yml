@@ -12,4 +12,7 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python run_demo.py
       - run: python methods_demo.py
+      - run: python alarm_study.py
+      - run: python extra_methods.py
+      - run: python coverage_check.py
       - run: python -m unittest discover -s tests -v
