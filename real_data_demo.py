@@ -7,7 +7,7 @@ collection (they are NOT stored in this repository): the bladder cancer recurren
 85 patients, placebo versus thiotepa) and the chronic granulomatous disease trial (CGD; 128
 patients, placebo versus interferon gamma, serious infections). No NHS or other restricted data.
 
-Protected attribute S = treatment arm. A recipient sees each patient's events up to a horizon h, with
+Protected attribute S = treatment arm (the CGD rows labelled cgd:sex, cgd:inherit and cgd:centre use another patient attribute instead). A recipient sees each patient's events up to a horizon h, with
 the follow-up censored at min(h, end of follow-up). The ledger is a Poisson-rate model per arm
 (fitted on training patients): the censoring-aware version uses each patient's exposure time, the naive
 version pretends every patient was observed for the whole horizon. The attacker is a logistic regression
@@ -49,7 +49,7 @@ def load_bladder():
 def load_cgd():
     pts = {}
     for r in fetch("cgd"):
-        p = pts.setdefault(r["id"], {"arm": 1 if r["treat"] == "rIFN-g" else 0, "ev": [], "fu": 0.0})
+        p = pts.setdefault(r["id"], {"arm": 1 if r["treat"] == "rIFN-g" else 0, "attr": {"treat": r["treat"], "sex": r["sex"], "inherit": r["inherit"], "centre": r["hos.cat"]}, "ev": [], "fu": 0.0})
         t = float(r["tstop"])
         p["fu"] = max(p["fu"], t)
         if r["status"] == "1":
@@ -77,10 +77,12 @@ def one_split(pts, h, rng, aware, delta=0.05):
     a, b = int(0.4 * len(pts)), int(0.7 * len(pts))
     parts = [[pts[i] for i in idx[lo:hi]] for lo, hi in ((0, a), (a, b), (b, len(pts)))]
     ntr, etr, str_ = view(parts[0], h)
-    K = 2
+    K = int(max(p['arm'] for p in pts)) + 1
     prior = np.maximum(np.bincount(str_, minlength=K), 1) / len(str_)
     expo = etr if aware else np.full(len(ntr), float(h))
     rate = np.array([(ntr[str_ == k].sum() + 0.5) / (expo[str_ == k].sum() + 1e-9) for k in range(K)])
+    if len(set(str_.tolist())) < K:
+        return None
     adv = tl.fit_softmax(np.c_[ntr, etr], str_, K)
     out = []
     for part in parts[1:]:
@@ -97,8 +99,17 @@ def one_split(pts, h, rng, aware, delta=0.05):
     return float(np.mean(att <= bound)), float(np.median(bound - att)), float(np.median(led)), float(np.median(att)), margin
 
 
+def relabel(pts, key):
+    """Use another patient attribute as the protected one (categories coded 0..K-1)."""
+    levels = sorted({p["attr"][key] for p in pts})
+    return [dict(p, arm=levels.index(p["attr"][key])) for p in pts], len(levels)
+
+
 def main(reps=500, seed=2026):
-    data = {"bladder": (load_bladder(), (12, 30)), "cgd": (load_cgd(), (150, 365))}
+    cgd = load_cgd()
+    data = {"bladder": (load_bladder(), (12, 30)), "cgd": (cgd, (150, 365))}
+    for key in ("sex", "inherit", "centre"):  # other protected attributes on the same CGD histories
+        data["cgd:" + key] = (relabel(cgd, key)[0], (150, 365))
     rows = []
     for name, (pts, horizons) in data.items():
         for h in horizons:
