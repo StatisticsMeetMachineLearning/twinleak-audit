@@ -54,6 +54,16 @@ How to read it:
 - **Alarm (criterion iii).** With a 1-bit budget checked after 10 releases, the alarm fires in about 80% of deliberately leaky trajectories and 23% of normal ones. The target of the proposal is 90% on leaky trajectories, so this toy does **not** meet that criterion yet. Sensitivity is a separate quantity that we added **after** seeing these results, so it is not a pre-specified criterion: among trajectories whose best attack really exceeds the budget (73% of leaky and 18% of normal ones), the alarm fired in 100%. The remaining gap to 90% therefore comes from leaky trajectories that are still under the 1-bit budget at release 10, which a valid bound should not flag. We report it as it is: designing the alarm rule (budget, release count, false-alarm control) is part of the funded work. The first version of this demo checked after 50 releases and gave a false-alarm rate of 72%, because by then even the normal twin has leaked more than 1 bit; we moved the check to 10 releases before fixing the numbers reported here.
 - **Speed (criterion iv).** A ledger update takes about 7 microseconds per release on one CPU core, far below the 2 seconds per release target.
 
+**Alarm rules compared (designed after seeing the 80% result, so this is a design study, not a pre-specified test).** alarm_study.py compares the single check at 10 releases with monitoring at several checkpoints; each checkpoint uses delta divided by the number of checkpoints, so coverage holds over all of them. 2000 training, 1000 calibration and 2000 test trajectories.
+
+| rule | alarm on leaky twin | truly over budget (leaky) | alarm on normal twin | truly over budget (normal) | alarm among trajectories truly under budget | mean coverage |
+|---|---|---|---|---|---|---|
+| single check at 10 | 0.791 | 0.742 | 0.241 | 0.195 | 0.092 | 0.945 |
+| monitor 5, 10, 20 | 0.950 | 0.910 | 0.662 | 0.329 | 0.490 | 0.987 |
+| monitor 5, 10, 20, 30, 40, 50 | 0.995 | 0.983 | 0.894 | 0.709 | 0.641 | 0.992 |
+
+Monitoring at three checkpoints reaches the 90% target on the leaky twin (0.950), but it also raises the alarm on 49% of trajectories that never really exceed the budget, against 9% for the single check. Detection and false alarms trade off, and the union bound makes each checkpoint's margin wider. No rule here gets both. Choosing the budget, the checkpoints and the false-alarm control is part of the funded work.
+
 ## Extra experiments
 
 These were written into run_demo.py before they were run, and every result is reported. All use the correct ledger unless stated, 50 releases and delta = 0.05 unless stated.
@@ -140,6 +150,7 @@ What this shows, and what it does not:
 - The leakage is small: a recurrence history reveals little about the treatment arm (median 0.02 to 0.29 bits). This is a weak test of the bound, because there is little leakage to bound.
 - The censoring-aware ledger was not clearly better here. It was tighter only at CGD 365 days (gap 0.72 versus 0.93 bits). The 5 to 10 times advantage in the synthetic experiment above did not appear, because these trials have short, fairly uniform follow-up.
 - Single runs vary a lot (sd up to 0.05 in coverage), as expected with 26 to 38 test patients.
+- We also tried three other protected attributes on the CGD histories (sex, inheritance pattern, treatment centre; rows cgd:sex, cgd:inherit and cgd:centre in results/real_data.json). Coverage was 0.974 to 0.986 and the median leakage was between -0.04 and 0.06 bits, so these histories carry almost no information about them and the bound has little to do. Nothing was dropped.
 - Two small trials and a binary attribute are not a health twin. This is a check that the machinery runs on real data and does not break, not evidence about real personal health twins.
 
 ## Language-model attackers (real runs, GitHub Actions)
