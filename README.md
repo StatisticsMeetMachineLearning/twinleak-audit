@@ -119,6 +119,29 @@ This is a pilot, so the table says what is close, based on the published abstrac
 
 What this project adds, to our knowledge: a ledger on the owner's device that is derived from an explicit statistical model of one person (censoring and truncation included), a conformal calibration of the gap between that ledger and trained or language-model attackers, so the bound has finite-sample coverage, and a test of the bound on free text and numbers together. We also treat the audit as a tail decision: the bound is a high quantile, extremal-quantile methods (the generalised Pareto check above) examine it beyond the calibration data, and the plan adds quantile-based attribution of the tail to individual releases. The attribution part is not built yet. Whether this combination is useful on real health twins is exactly what the funded work would test.
 
+## Real recurrent-event data (published trials)
+
+real_data_demo.py downloads two published, de-identified trial datasets at run time from the Rdatasets collection (they are not stored in this repository): bladder cancer recurrence (85 patients, 112 recurrences, placebo versus thiotepa) and chronic granulomatous disease (CGD; 128 patients, 76 serious infections, placebo versus interferon gamma). It needs network access and takes about 4 seconds. The protected attribute is the treatment arm; the recipient sees each patient's events up to a horizon with the follow-up censored. The ledger is a Poisson-rate model per arm; the attacker is a logistic regression on event count and exposure. Patients are the exchangeable units, with 500 random 40/30/30 train/calibration/test splits per row (the splits overlap, so the rows are not independent replications). delta = 0.05. Numbers are in results/real_data.json.
+
+| data | horizon | ledger | coverage (mean, sd) | median gap (bits) | median ledger (bits) | median attack (bits) |
+|---|---|---|---|---|---|---|
+| bladder | 12 months | censoring-aware | 0.968 (0.050) | 0.44 | 0.03 | 0.03 |
+| bladder | 12 months | ignores censoring | 0.970 (0.052) | 0.38 | 0.04 | 0.03 |
+| bladder | 30 months | censoring-aware | 0.968 (0.045) | 0.65 | 0.02 | 0.02 |
+| bladder | 30 months | ignores censoring | 0.966 (0.052) | 0.60 | 0.06 | 0.03 |
+| CGD | 150 days | censoring-aware | 0.983 (0.026) | 0.28 | 0.15 | 0.15 |
+| CGD | 150 days | ignores censoring | 0.983 (0.032) | 0.26 | 0.14 | 0.16 |
+| CGD | 365 days | censoring-aware | 0.974 (0.037) | 0.72 | 0.27 | 0.14 |
+| CGD | 365 days | ignores censoring | 0.974 (0.037) | 0.93 | 0.29 | 0.14 |
+
+What this shows, and what it does not:
+
+- The bound was valid on real patient histories in all 8 rows (mean coverage 0.966 to 0.983) and tight: the median gap was below 1 bit in every row. Coverage is above 0.95 because the calibration sets are small (26 to 38 patients), so the conformal quantile is conservative.
+- The leakage is small: a recurrence history reveals little about the treatment arm (median 0.02 to 0.29 bits). This is a weak test of the bound, because there is little leakage to bound.
+- The censoring-aware ledger was not clearly better here. It was tighter only at CGD 365 days (gap 0.72 versus 0.93 bits). The 5 to 10 times advantage in the synthetic experiment above did not appear, because these trials have short, fairly uniform follow-up.
+- Single runs vary a lot (sd up to 0.05 in coverage), as expected with 26 to 38 test patients.
+- Two small trials and a binary attribute are not a health twin. This is a check that the machinery runs on real data and does not break, not evidence about real personal health twins.
+
 ## Language-model attackers (real runs, GitHub Actions)
 
 llm_demo.py attacks synthetic free-text notes with open-weight Qwen2.5 models used zero-shot (CPU, run by the llm-attacker workflow, run 49247568792, commit 4fe0210). It compares a correct ledger, a tempered ledger (x0.5) and a ledger blind to free text, against the zero-shot language-model attacker ("llm") and a trained non-language-model attacker ("trained"). delta = 0.05, 150 calibration and 300 test trajectories per cell. Full tables are on the run page.
